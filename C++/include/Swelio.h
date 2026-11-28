@@ -338,6 +338,7 @@ BOOL WINAPI IsEIDCardEx(int readerNumber);
 //      no card in the reader or the card of other type is inserted, returns FALSE
 BOOL WINAPI IsSISCardEx(int readerNumber);
 
+
 // Summary:
 //      Save the picture from the card to JPG file
 // Decription:
@@ -839,6 +840,8 @@ BOOL WINAPI ReadAuthenticationCertificate(PEidCertificate certificate);
 //      TRUE when certificate is successfully received from the card;
 //      otherwise returns FALSE
 BOOL WINAPI ReadNonRepudiationCertificate(PEidCertificate certificate);
+
+BOOL WINAPI IsCertificateRevoked(PEidCertificate certificate);
 
 // Summary:
 //     Read Ca Certificate to memory

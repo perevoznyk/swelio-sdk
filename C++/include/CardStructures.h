@@ -123,6 +123,10 @@ extern "C" {
 #define ERR_MESSAGE_ENCODE		10
 #define ERR_TIMESTAMP			11
 #define ERR_SIGN_ERROR			12
+#define ERR_VALID_CERTIFICATE		13
+#define ERR_REVOKED_CERTIFICATE		14
+#define ERR_UNKNOWN_CERTIFICATE		15
+#define ERR_ERROR_CERTIFICATE		16
 
 // Identity information stored on EID card - ANSI version
 typedef struct tagEidIdentityA
