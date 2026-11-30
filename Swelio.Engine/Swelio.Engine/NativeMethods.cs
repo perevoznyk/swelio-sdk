@@ -19,6 +19,16 @@ namespace Swelio.Engine
     [UnmanagedFunctionPointer(CallingConvention.Winapi, CharSet = CharSet.Auto)]
     internal delegate IntPtr WndProcDelegate(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
+    [UnmanagedFunctionPointer(CallingConvention.Winapi, CharSet = CharSet.Unicode)]
+    public delegate void FolderEnumProcDelegate([MarshalAs(UnmanagedType.LPWStr)] string fileName, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SIZE
+    {
+        public int cx;
+        public int cy;
+    }
+
     internal static class NativeMethods
     {
 #if WIN64
@@ -246,11 +256,11 @@ namespace Swelio.Engine
         [DllImport(DLL_FILE_NAME, EntryPoint = "GetFileSHA256W", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool GetFileSHA256([MarshalAs(UnmanagedType.LPWStr)] string fileName, byte[] buffer, int bufferSize);
-       
+
         [DllImport(DLL_FILE_NAME, EntryPoint = "GetFileSHA384W", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool GetFileSHA384([MarshalAs(UnmanagedType.LPWStr)] string fileName, byte[] buffer, int bufferSize);
-        
+
         [DllImport(DLL_FILE_NAME, EntryPoint = "GetFileSHA512W", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool GetFileSHA512([MarshalAs(UnmanagedType.LPWStr)] string fileName, byte[] buffer, int bufferSize);
@@ -587,7 +597,7 @@ namespace Swelio.Engine
 
         [DllImport(DLL_FILE_NAME, EntryPoint = "CardSignCMSEx", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool CardSignCMSEx(int readerNumber, byte[] data, int dataLen, byte[] signature,ref int signatureLen, [In, Out] EIDError error);
+        public static extern bool CardSignCMSEx(int readerNumber, byte[] data, int dataLen, byte[] signature, ref int signatureLen, [In, Out] EIDError error);
 
         [DllImport(DLL_FILE_NAME, EntryPoint = "CardSignCadesT", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -621,9 +631,719 @@ namespace Swelio.Engine
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool CertSignCadesTData(byte[] certificate, int certLen, string password, byte[] data, int dataLen, byte[] signature, ref int signatureLen, [In, Out] EIDError error);
 
+        // System and window operations
+        [DllImport(DLL_FILE_NAME, EntryPoint = "BringWindowToFront", CallingConvention = CallingConvention.StdCall)]
+        public static extern void BringWindowToFront(IntPtr window);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "UpdateWindowPosition", CallingConvention = CallingConvention.StdCall)]
+        public static extern void UpdateWindowPosition(IntPtr handle, int x, int y);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AddRemoveMessageFilter", CallingConvention = CallingConvention.StdCall)]
+        public static extern void AddRemoveMessageFilter(uint message, uint dwFlags);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawLayeredWindow", CallingConvention = CallingConvention.StdCall)]
+        public static extern void DrawLayeredWindow(IntPtr handle, int left, int top, int width, int height, IntPtr buffer, int colorKey, byte alpha, [MarshalAs(UnmanagedType.Bool)] bool redrawOnly);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateDefaultHWNDA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern IntPtr AllocateDefaultHWNDA();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateDefaultHWNDW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern IntPtr AllocateDefaultHWNDW();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateHWNDA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern IntPtr AllocateHWNDA(IntPtr method);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateHWNDW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern IntPtr AllocateHWNDW(IntPtr method);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DeallocateHWNDA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool DeallocateHWNDA(IntPtr hwnd);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DeallocateHWNDW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)] public static extern bool DeallocateHWNDW(IntPtr hwnd);
+        [DllImport(DLL_FILE_NAME, EntryPoint = "RestoreWindowSubclassA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void RestoreWindowSubclassA(IntPtr hwnd);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "RestoreWindowSubclassW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void RestoreWindowSubclassW(IntPtr hwnd);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LayeredWndProcA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern IntPtr LayeredWndProcA(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LayeredWndProcW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern IntPtr LayeredWndProcW(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetStartupA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetStartupA([MarshalAs(UnmanagedType.LPStr)] string appName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SetStartupA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SetStartupA([MarshalAs(UnmanagedType.LPStr)] string appName, [MarshalAs(UnmanagedType.LPWStr)] string appPath);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "RemoveStartupA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void RemoveStartupA([MarshalAs(UnmanagedType.LPStr)] string appName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateWindowClassA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern IntPtr AllocateWindowClassA([MarshalAs(UnmanagedType.LPStr)] string className);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateWindowClassW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern IntPtr AllocateWindowClassW([MarshalAs(UnmanagedType.LPWStr)] string className);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateLayeredWindowA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern IntPtr AllocateLayeredWindowA([MarshalAs(UnmanagedType.LPStr)] string className);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateLayeredWindowW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] public static extern IntPtr AllocateLayeredWindowW([MarshalAs(UnmanagedType.LPWStr)] string className);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "MakeSoundFromFileA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void MakeSoundFromFileA([MarshalAs(UnmanagedType.LPStr)] string soundName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "MakeSoundFromFileW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void MakeSoundFromFileW([MarshalAs(UnmanagedType.LPWStr)] string soundName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "MakeSoundFromResourceA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void MakeSoundFromResourceA(IntPtr hModule, [MarshalAs(UnmanagedType.LPStr)] string soundName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "MakeSoundFromResourceW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void MakeSoundFromResourceW(IntPtr hModule, [MarshalAs(UnmanagedType.LPWStr)] string soundName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "fpreset", CallingConvention = CallingConvention.Cdecl)]
+        public static extern void fpreset();
+
+        // System information
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsWindows11", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsWindows11();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsWindowsXPSP2", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsWindowsXPSP2();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsNativeWin64", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsNativeWin64();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsRemoteSession", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsRemoteSession();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsCitrixSession", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsCitrixSession();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsWow64", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsWow64();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CurrentIPAddressA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void CurrentIPAddressA(StringBuilder address, uint len);
+
+        // File operations
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AllocateBuffer", CallingConvention = CallingConvention.StdCall)]
+        public static extern IntPtr AllocateBuffer(int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DeallocateBuffer", CallingConvention = CallingConvention.StdCall)]
+        public static extern void DeallocateBuffer(IntPtr buffer);
+
+        // Encryption and ANSI file operations
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CardDecryptFileA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool CardDecryptFileA([MarshalAs(UnmanagedType.LPStr)] string source, [MarshalAs(UnmanagedType.LPStr)] string destination);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CardEncryptFileA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool CardEncryptFileA([MarshalAs(UnmanagedType.LPStr)] string source, [MarshalAs(UnmanagedType.LPStr)] string destination);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CheckSHA256", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] public static extern bool CheckSHA256(byte[] source, int sourceSize, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DecryptFileAESA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool DecryptFileAESA([MarshalAs(UnmanagedType.LPStr)] string source, [MarshalAs(UnmanagedType.LPStr)] string destination, [MarshalAs(UnmanagedType.LPStr)] string password);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "EncryptFileAESA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool EncryptFileAESA([MarshalAs(UnmanagedType.LPStr)] string source, [MarshalAs(UnmanagedType.LPStr)] string destination, [MarshalAs(UnmanagedType.LPStr)] string password);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetFileMD5A", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetFileMD5A([MarshalAs(UnmanagedType.LPStr)] string fileName, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetFileSHA1A", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetFileSHA1A([MarshalAs(UnmanagedType.LPStr)] string fileName, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetFileSHA256A", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetFileSHA256A([MarshalAs(UnmanagedType.LPStr)] string fileName, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetFileSHA384A", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetFileSHA384A([MarshalAs(UnmanagedType.LPStr)] string fileName, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetFileSHA512A", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetFileSHA512A([MarshalAs(UnmanagedType.LPStr)] string fileName, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "NonRepudiationSignatureAlgoA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool NonRepudiationSignatureAlgoA(int readerNumber, [MarshalAs(UnmanagedType.LPStr)] string pinCode, byte[] dataHash, int hashSize, byte[] signature, ref uint signatureSize, byte algorithm);
 
 
+        [DllImport(DLL_FILE_NAME, EntryPoint = "WriteBufferToFileA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void WriteBufferToFileA([MarshalAs(UnmanagedType.LPStr)] string fileName, byte[] buffer, int bufferSize);
 
+        [DllImport(DLL_FILE_NAME, EntryPoint = "WriteBufferToFileW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void WriteBufferToFileW([MarshalAs(UnmanagedType.LPWStr)] string fileName, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadBufferFromFileA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void ReadBufferFromFileA([MarshalAs(UnmanagedType.LPStr)] string fileName, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadBufferFromFileW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void ReadBufferFromFileW([MarshalAs(UnmanagedType.LPWStr)] string fileName, byte[] buffer, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CreateUnicodeFileA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void CreateUnicodeFileA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsUnicodeFileA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsUnicodeFileA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DeleteToRecycleBinA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void DeleteToRecycleBinA([MarshalAs(UnmanagedType.LPStr)] string fileName, [MarshalAs(UnmanagedType.Bool)] bool silent);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ShellCopyFileA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void ShellCopyFileA([MarshalAs(UnmanagedType.LPStr)] string oldName, [MarshalAs(UnmanagedType.LPStr)] string newName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileGetSizeA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern uint FileGetSizeA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileExistsA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FileExistsA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileExtensionIsA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FileExtensionIsA([MarshalAs(UnmanagedType.LPStr)] string fileName, [MarshalAs(UnmanagedType.LPStr)] string ext);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileIsImageA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FileIsImageA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileDeleteA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void FileDeleteA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ClearFileAttributesA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void ClearFileAttributesA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileCreateRewriteA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern IntPtr FileCreateRewriteA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileCreateRewriteW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern IntPtr FileCreateRewriteW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileCloseA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void FileCloseA(IntPtr handle);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileCloseW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void FileCloseW(IntPtr handle);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileWriteA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void FileWriteA(IntPtr handle, [MarshalAs(UnmanagedType.LPStr)] string text);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileWriteW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void FileWriteW(IntPtr handle, [MarshalAs(UnmanagedType.LPWStr)] string text);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileWriteCharA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void FileWriteCharA(IntPtr handle, char text);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileWriteCharW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void FileWriteCharW(IntPtr handle, char text);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileWriteNewLineA", CallingConvention = CallingConvention.StdCall)]
+        public static extern void FileWriteNewLineA(IntPtr handle);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileWriteNewLineW", CallingConvention = CallingConvention.StdCall)]
+        public static extern void FileWriteNewLineW(IntPtr handle);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsAnimatedGIFA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsAnimatedGIFA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileRenameA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FileRenameA([MarshalAs(UnmanagedType.LPStr)] string oldName, [MarshalAs(UnmanagedType.LPStr)] string newName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "StripFileNameA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void StripFileNameA([MarshalAs(UnmanagedType.LPStr)] string fileName, StringBuilder fullName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileCopyA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FileCopyA([MarshalAs(UnmanagedType.LPStr)] string oldName, [MarshalAs(UnmanagedType.LPStr)] string newName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FullPathA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FullPathA([MarshalAs(UnmanagedType.LPStr)] string fileName, StringBuilder fullName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileOrFolderExistsA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FileOrFolderExistsA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DirectoryExistsA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool DirectoryExistsA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsDirectoryA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsDirectoryA([MarshalAs(UnmanagedType.LPStr)] string folderName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileIsExeA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FileIsExeA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "FileIsIconA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FileIsIconA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsValidFileNameA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsValidFileNameA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsValidPathNameA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsValidPathNameA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetFilesCountA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.I4)]
+        public static extern int GetFilesCountA([MarshalAs(UnmanagedType.LPStr)] string folderName);
+
+        // QR, graphics and image operations
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateBMPA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void GenerateBMPA([MarshalAs(UnmanagedType.LPStr)] string fileName, [MarshalAs(UnmanagedType.LPStr)] string text, int margin, int size, int level);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GeneratePNGA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void GeneratePNGA([MarshalAs(UnmanagedType.LPStr)] string fileName, [MarshalAs(UnmanagedType.LPStr)] string text, int margin, int size, int level);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetHBitmapA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.SysInt)]
+        public static extern IntPtr GetHBitmapA([MarshalAs(UnmanagedType.LPStr)] string text, int margin, int size, int level);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetPNGA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void GetPNGA([MarshalAs(UnmanagedType.LPStr)] string text, int margin, int size, int level, ref int bufferSize, out IntPtr buffer);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetPNGW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void GetPNGW([MarshalAs(UnmanagedType.LPWStr)] string text, int margin, int size, int level, ref int bufferSize, out IntPtr buffer);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DestroyImageBuffer", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void DestroyImageBuffer(IntPtr buffer);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateQRCodeA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool GenerateQRCodeA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateQRCodeW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool GenerateQRCodeW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateQRCodeExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool GenerateQRCodeExA(int readerNumber, [MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DpiY", CallingConvention = CallingConvention.StdCall)] 
+        public static extern int DpiY();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "EmToPixels", CallingConvention = CallingConvention.StdCall)] 
+        public static extern int EmToPixels(int em);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "PointsToPixels", CallingConvention = CallingConvention.StdCall)] 
+        public static extern int PointsToPixels(int points);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetTextSize", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern SIZE GetTextSize([MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, uint flags);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetTextSizeEx", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern SIZE GetTextSizeEx([MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, uint proposedWidth, uint flags, [MarshalAs(UnmanagedType.Bool)] bool margins);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetTextLineSize", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern SIZE GetTextLineSize([MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CreateWindowsFont", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern IntPtr CreateWindowsFont([MarshalAs(UnmanagedType.LPWStr)] string fontFamily, int size, int fontStyle, int fontQuality);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CloneFont", CallingConvention = CallingConvention.StdCall)] 
+        public static extern IntPtr CloneFont(IntPtr hFont);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DestroyFont", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void DestroyFont(IntPtr hFont);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "MakeCompatibleBitmap", CallingConvention = CallingConvention.StdCall)] 
+        public static extern IntPtr MakeCompatibleBitmap(IntPtr source, int width, int height);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CreateNativeBitmap", CallingConvention = CallingConvention.StdCall)] 
+        public static extern IntPtr CreateNativeBitmap(int width, int height, out IntPtr bits);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadBitmapPNG", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern IntPtr LoadBitmapPNG([MarshalAs(UnmanagedType.LPWStr)] string fileName, ref int width, ref int height, out IntPtr bits);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadBitmapJPG", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern IntPtr LoadBitmapJPG([MarshalAs(UnmanagedType.LPWStr)] string fileName, ref int width, ref int height, out IntPtr bits);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadPNGResource", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern IntPtr LoadPNGResource(IntPtr handle, [MarshalAs(UnmanagedType.LPWStr)] string name, ref int width, ref int height, out IntPtr bits);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawTextDirect", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void DrawTextDirect(IntPtr hDC, [MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, int color, int left, int top);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawTextDirectEx", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void DrawTextDirectEx(IntPtr hDC, [MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, int color, int background, int left, int top);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawAlphaText", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void DrawAlphaText(IntPtr hDC, [MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, int color, int width, int height, uint flags);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawAlphaTextRect", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void DrawAlphaTextRect(IntPtr hDC, [MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, int color, IntPtr lpRect, uint flags);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawTextLine", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void DrawTextLine(IntPtr hDC, [MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, int color, int left, int top);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawTextOutline", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void DrawTextOutline(IntPtr hDC, [MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, int foreColor, int backColor, int left, int top);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawTextGlow", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void DrawTextGlow(IntPtr hDC, [MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, int foreColor, int left, int top);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawTextRect", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void DrawTextRect(IntPtr hDC, [MarshalAs(UnmanagedType.LPWStr)] string text, IntPtr hFont, int color, int background, IntPtr lpRect, uint flags);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DrawNativeBitmap", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void DrawNativeBitmap(IntPtr src, IntPtr dst, int width, int height);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "StretchNativeBitmap", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool StretchNativeBitmap(IntPtr src, IntPtr dst, int srcWidth, int srcHeight, int dstWidth, int dstHeight);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AlphaBlendBitmap", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void AlphaBlendBitmap(IntPtr src, IntPtr hdc, int left, int top, int width, int height, int alpha);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "AlphaBlendNative", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void AlphaBlendNative(IntPtr hdcDest, int xDest, int yDest, int wDest, int hDest, IntPtr hdcSrc, int xSrc, int ySrc, int wSrc, int hSrc, byte alpha);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CopyNativeBitmap", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void CopyNativeBitmap(IntPtr src, IntPtr dstDC, int width, int height, int left, int top);
+
+        // Engine and card operations
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ActivateCard", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool ActivateCard();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DeactivateCard", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void DeactivateCard();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SetMWCompatibility", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void SetMWCompatibility();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SetSupportSIS", CallingConvention = CallingConvention.StdCall)] 
+        public static extern void SetSupportSIS([MarshalAs(UnmanagedType.Bool)] bool value);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetSupportSIS", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool GetSupportSIS();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsCardPresent", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool IsCardPresent();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsCardActivated", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool IsCardActivated();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsCardStillInserted", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool IsCardStillInserted();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsEIDCard", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool IsEIDCard();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsSISCard", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool IsSISCard();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsSISCardEx", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool IsSISCardEx(int readerNumber);
+
+        // Card data, certificates and signatures
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CanUseRepudiationCertificate", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool CanUseRepudiationCertificate(int readerNumber);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsCertificateRevoked", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool IsCertificateRevoked([In, Out] EIDCertificate certificate);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsCertificateExpired", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool IsCertificateExpired([In, Out] EIDCertificate certificate);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadAddressA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool ReadAddressA([In, Out] EIDAddress address);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadAddressW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool ReadAddressW([In, Out] EIDAddress address);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadAddressExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool ReadAddressExA(int readerNumber, [In, Out] EIDAddress address);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadIdentityA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)] public static extern bool ReadIdentityA([In, Out] EIDIdentity identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadIdentityW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)] public static extern bool ReadIdentityW([In, Out] EIDIdentity identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadIdentityExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)] public static extern bool ReadIdentityExA(int readerNumber, [In, Out] EIDIdentity identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadAddressA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)] 
+        public static extern void LoadAddressA([MarshalAs(UnmanagedType.LPStr)] string fileName, [In, Out] EIDAddress address);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadAddressW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void LoadAddressW([MarshalAs(UnmanagedType.LPWStr)] string fileName, [In, Out] EIDAddress address);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadIdentityA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)] 
+        public static extern void LoadIdentityA([MarshalAs(UnmanagedType.LPStr)] string fileName, [In, Out] EIDIdentity identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadIdentityW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] 
+        public static extern void LoadIdentityW([MarshalAs(UnmanagedType.LPWStr)] string fileName, [In, Out] EIDIdentity identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadCertificateA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)] 
+        public static extern void LoadCertificateA([MarshalAs(UnmanagedType.LPStr)] string fileName, [In, Out] EIDCertificate certificate);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "LoadPhotoA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)] 
+        public static extern void LoadPhotoA([In, Out] EIDPicture photo, [MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadPhoto", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool ReadPhoto([In, Out] EIDPicture photo);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadPhotoAsBitmap", CallingConvention = CallingConvention.StdCall)] 
+        public static extern IntPtr ReadPhotoAsBitmap();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadPhotoAsBitmapEx", CallingConvention = CallingConvention.StdCall)] 
+        public static extern IntPtr ReadPhotoAsBitmapEx(int readerNumber);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadAuthenticationCertificateEx", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool ReadAuthenticationCertificateEx(int readerNumber, [In, Out] EIDCertificate certificate);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadNonRepudiationCertificateEx", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)] 
+        public static extern bool ReadNonRepudiationCertificateEx(int readerNumber, [In, Out] EIDCertificate certificate);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadCaCertificateEx", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadCaCertificateEx(int readerNumber, [In, Out] EIDCertificate certificate);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadRootCaCertificateEx", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadRootCaCertificateEx(int readerNumber, [In, Out] EIDCertificate certificate);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadRrnCertificateEx", CallingConvention = CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadRrnCertificateEx(int readerNumber, [In, Out] EIDCertificate certificate);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsFemaleA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsFemaleA([In, Out] EIDIdentity identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsFemaleW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsFemaleW([In, Out] EIDIdentity identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "IsMaleA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsMaleA([In, Out] EIDIdentity identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadSISCardA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadSISCardA(IntPtr identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadSISCardW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadSISCardW(IntPtr identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadSISCardExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadSISCardExA(int readerNumber, IntPtr identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ReadSISCardExW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ReadSISCardExW(int readerNumber, IntPtr identity);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateAuthenticationSignatureW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GenerateAuthenticationSignatureW([MarshalAs(UnmanagedType.LPWStr)] string pinCode, byte[] dataHash, int hashSize, byte[] signature, ref int signatureSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateAuthenticationSignatureA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GenerateAuthenticationSignatureA([MarshalAs(UnmanagedType.LPStr)] string pinCode, byte[] dataHash, int hashSize, byte[] signature, ref int signatureSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateAuthenticationSignatureExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GenerateAuthenticationSignatureExA(int readerNumber, [MarshalAs(UnmanagedType.LPStr)] string pinCode, byte[] dataHash, int hashSize, byte[] signature, ref int signatureSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateNonRepudiationSignatureW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GenerateNonRepudiationSignatureW([MarshalAs(UnmanagedType.LPWStr)] string pinCode, byte[] dataHash, int hashSize, byte[] signature, ref int signatureSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateNonRepudiationSignatureA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GenerateNonRepudiationSignatureA([MarshalAs(UnmanagedType.LPStr)] string pinCode, byte[] dataHash, int hashSize, byte[] signature, ref int signatureSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GenerateNonRepudiationSignatureExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GenerateNonRepudiationSignatureExA(int readerNumber, [MarshalAs(UnmanagedType.LPStr)] string pinCode, byte[] dataHash, int hashSize, byte[] signature, ref int signatureSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "VerifyPinA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool VerifyPinA([MarshalAs(UnmanagedType.LPStr)] string value);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "VerifyPinW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool VerifyPinW([MarshalAs(UnmanagedType.LPWStr)] string value);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "VerifyPinExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool VerifyPinExA(int readerNumber, [MarshalAs(UnmanagedType.LPStr)] string value);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveAddressA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SaveAddressA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveAddressW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void SaveAddressW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveIdentityA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SaveIdentityA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveIdentityW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void SaveIdentityW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveAuthenticationCertificateA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SaveAuthenticationCertificateA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveAuthenticationCertificateW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void SaveAuthenticationCertificateW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveNonRepudiationCertificateA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SaveNonRepudiationCertificateA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveNonRepudiationCertificateW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void SaveNonRepudiationCertificateW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveCaCertificateA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SaveCaCertificateA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveCaCertificateW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void SaveCaCertificateW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveRootCaCertificateA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SaveRootCaCertificateA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveRootCaCertificateW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void SaveRootCaCertificateW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveRrnCertificateA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SaveRrnCertificateA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveRrnCertificateW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void SaveRrnCertificateW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveCardToXmlA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SaveCardToXmlA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SaveCardToXmlW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SaveCardToXmlW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePersonToCsvA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SavePersonToCsvA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePersonToCsvW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SavePersonToCsvW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePhotoA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern void SavePhotoA([In, Out] EIDPicture photo, [MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePhotoW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)] public static extern void SavePhotoW([In, Out] EIDPicture photo, [MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePhotoAsBitmapA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SavePhotoAsBitmapA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePhotoAsBitmapW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SavePhotoAsBitmapW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePhotoAsBitmapExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SavePhotoAsBitmapExA(int readerNumber, [MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePhotoAsJpegA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool SavePhotoAsJpegA([MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePhotoAsJpegW", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SavePhotoAsJpegW([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SavePhotoAsJpegExA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool SavePhotoAsJpegExA(int readerNumber, [MarshalAs(UnmanagedType.LPStr)] string fileName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SelectReaderByNameA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SelectReaderByNameA([MarshalAs(UnmanagedType.LPStr)] string readerName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetReaderIndexA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern int GetReaderIndexA([MarshalAs(UnmanagedType.LPStr)] string readerName);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetReaderNameLenA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        public static extern int GetReaderNameLenA(int readerNumber);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetReaderNameA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)] public static extern int GetReaderNameA(int readerNumber, StringBuilder destination, int count);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetISOCodeA", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetISOCodeA([MarshalAs(UnmanagedType.LPStr)] string nationality, StringBuilder iso, int bufferSize);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "SetTimeServer", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SetTimeServer([MarshalAs(UnmanagedType.LPWStr)] string timeServer);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetTimeServer", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetTimeServer(StringBuilder buffer, uint size);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "ServerAccessible", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ServerAccessible([MarshalAs(UnmanagedType.LPWStr)] string name);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetAllFiles", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern void GetAllFiles(FolderEnumProcDelegate callback, [MarshalAs(UnmanagedType.LPWStr)] string folderName, [MarshalAs(UnmanagedType.LPWStr)] string searchMask, IntPtr lParam);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "GetPictureFromBitmap", CallingConvention = CallingConvention.StdCall)]
+        public static extern IntPtr GetPictureFromBitmap(IntPtr bitmap);
+
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DllRegisterServer", CallingConvention = CallingConvention.StdCall)]
+        [PreserveSig]
+        public static extern int DllRegisterServer();
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "DllUnregisterServer", CallingConvention = CallingConvention.StdCall)]
+        [PreserveSig]
+        public static extern int DllUnregisterServer();
 
     }
 

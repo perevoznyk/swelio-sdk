@@ -841,7 +841,27 @@ BOOL WINAPI ReadAuthenticationCertificate(PEidCertificate certificate);
 //      otherwise returns FALSE
 BOOL WINAPI ReadNonRepudiationCertificate(PEidCertificate certificate);
 
+// Summary:
+//     Checks if the certificate is revoked
+// Description:
+//     Checks if the certificate is revoked by reading the revocation status from the card
+// Arguments:
+//     cerificate - The pointer to EidCertificate structure
+// Return value:
+//      TRUE when certificate is revoked;
+//      otherwise returns FALSE
 BOOL WINAPI IsCertificateRevoked(PEidCertificate certificate);
+
+// Summary:
+//     Checks if the certificate is expired
+// Description:
+//     Checks if the certificate is expired by reading the expiration date from the card
+// Arguments:
+//     cerificate - The pointer to EidCertificate structure
+// Return value:
+//      TRUE when certificate is expired;
+//      otherwise returns FALSE
+BOOL WINAPI IsCertificateExpired(PEidCertificate certificate);
 
 // Summary:
 //     Read Ca Certificate to memory
@@ -900,6 +920,17 @@ BOOL WINAPI ReadAuthenticationCertificateEx(int readerNumber, PEidCertificate ce
 //      TRUE when certificate is successfully received from the card;
 //      otherwise returns FALSE
 BOOL WINAPI ReadNonRepudiationCertificateEx(int readerNumber, PEidCertificate certificate);
+
+// Summary:
+//     Checks if the certificate is revoked
+// Description:
+//     Checks if the certificate is revoked or missingby reading the revocation status from the card
+// Arguments:
+//	   readerNumber - The zero-based index of the card reader
+// Return value:
+//      TRUE when certificate is not revoked and available;
+//      otherwise returns FALSE
+BOOL WINAPI CanUseRepudiationCertificate(int readerNumber);
 
 // Summary:
 //     Read Ca Certificate to memory
