@@ -1611,6 +1611,38 @@ BOOL WINAPI CardSignCadesT(int readerNumber, BYTE *data, UINT dataLen, BYTE *sig
 BOOL WINAPI CardSignCadesTEx(int readerNumber, BYTE* data, UINT dataLen, BYTE* signature, UINT* signatureLen, ErrorInformation* error);
 
 // Summary:
+//		Sign data with eID card according to CADES-T standard using PIN code
+// Description:
+//		Create CADES-T signature for data buffer. Can be used for digital signature of PDF documents in combination with external PDF library
+// Arguments:
+//		readerNumber - The zero-based index of the card reader.
+//		pinCode - The PIN code for authentication
+//		data - the data to sign
+//		dataLen - the size of the data buffer
+//		signature - the signature buffer
+//		signatureLen - the size of the signature buffer
+// Return value:
+//		Returns true if the operation is successful, otherwise returns false
+BOOL WINAPI CardSignWithPin(int readerNumber, LPWSTR pinCode, BYTE* data, UINT dataLen, BYTE* signature, UINT* signatureLen);
+
+// Summary:
+//		Sign data with eID card according to CADES-T standard using PIN code
+// Description:
+//		Create CADES-T signature for data buffer. Can be used for digital signature of PDF documents in combination with external PDF library
+// Arguments:
+//		readerNumber - The zero-based index of the card reader.
+//		pinCode - The PIN code for authentication
+//		data - the data to sign
+//		dataLen - the size of the data buffer
+//		signature - the signature buffer
+//		signatureLen - the size of the signature buffer
+//      error - error information
+// Return value:
+//		Returns true if the operation is successful, otherwise returns false
+BOOL WINAPI CardSignWithPinEx(int readerNumber, LPWSTR pinCode, BYTE* data, UINT dataLen, BYTE* signature, UINT* signatureLen, ErrorInformation* error);
+
+
+// Summary:
 //		Sign data with the certificate file according to CMS standard
 // Description:
 //		Create CMS signature for data buffer. Can be used for digital signature of PDF documents in combination with external PDF library

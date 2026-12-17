@@ -607,6 +607,14 @@ namespace Swelio.Engine
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool CardSignCadesTEx(int readerNumber, byte[] data, int dataLen, byte[] signature, ref int signatureLen, [In, Out] EIDError error);
 
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CardSignWithPin", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool CardSignWithPin(int readerNumber, [MarshalAs(UnmanagedType.LPWStr)] string pinCode, byte[] data, int dataLen, byte[] signature, ref int signatureLen);
+
+        [DllImport(DLL_FILE_NAME, EntryPoint = "CardSignWithPinEx", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool CardSignWithPinEx(int readerNumber, [MarshalAs(UnmanagedType.LPWStr)] string pinCode, byte[] data, int dataLen, byte[] signature, ref int signatureLen, [In, Out] EIDError error);
+
         [DllImport(DLL_FILE_NAME, EntryPoint = "CertSignCMS", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool CertSignCMS(string certificate, string password, byte[] data, int dataLen, byte[] signature, ref int signatureLen);
